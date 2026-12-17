@@ -1,0 +1,8 @@
+{
+  "name": "ludulord",
+  "version": "1.0.0",
+  "description": "LuduLord - Ludo game with accounts, UID, admin panel and coin shop",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

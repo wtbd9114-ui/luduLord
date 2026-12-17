@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LuduLord</title>
+<meta name="claude:search" content="LuduLord is a Ludo board game with player accounts, unique player UIDs, a coin shop and a built-in admin panel. Players register, play Ludo against bots with virtual coins, buy coin packs by sending a mobile payment and submitting the transaction ID, and climb a leaderboard. Admins manage players, coins, bans, payments and game settings. Dark royal purple and gold look, similar to Ludo King.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#12101c;--sf:#1c1830;--sf2:#262040;--bd:#352d57;--tx:#f3efff;--mt:#9d94c4;--gold:#f5c04a;--red:#e5484d;--grn:#30a46c;--yel:#f2c418;--blu:#3e63dd}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#2a1f52 0%,var(--bg) 60%);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header id="top">
+  <div class="brand"><svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true"><path d="M2 18 1 5l6 5 6-8 6 8 6-5-1 13z" fill="#f5c04a"/><rect x="2" y="19" width="22" height="2.5" rx="1" fill="#d49a1c"/></svg>LuduLord</div>
+  <div id="who"></div>
+</header>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:rgba(28,24,48,.92);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5;backdrop-filter:blur(8px)}
+.brand{font-family:Cinzel,Georgia,serif;font-weight:800;font-size:22px;color:var(--gold);display:flex;align-items:center;gap:8px}
+#who{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.chip{background:var(--sf2);border:1px solid var(--bd);border-radius:999px;padding:4px 10px;font-size:12.5px;white-space:nowrap}
+.chip b{color:var(--gold)}
+main{max-width:980px;margin:0 auto;padding:14px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:16px}
+.mt{color:var(--mt)}
+h1,h2,h3{margin:0 0 8px}
+.btn{border:0;border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#f7cf6a,#e4a21f);color:#2a1d00}
+.btn:hover{filter:brightness(1.07)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:var(--sf2);color:var(--tx);border:1px solid var(--bd)}
+.btn.red{background:linear-gradient(135deg,#f0686c,#c9343a);color:#fff}
+.btn.grn{background:linear-gradient(135deg,#43c48a,#228a5a);color:#fff}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:9px}
+.btn.wide{width:100%}
+input,select,textarea{width:100%;background:#120f21;border:1px solid var(--bd);border-radius:10px;padding:10px 12px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--gold)}
+label{display:block;font-size:12.5px;color:var(--mt);margin:10px 0 4px}
+.err{color:#ff8a8e;min-height:20px;font-size:13px;margin:8px 0 0}
+.tabs{display:flex;gap:6px;margin:12px 0;overflow-x:auto}
+.tabs button{background:var(--sf2);border:1px solid var(--bd);border-radius:10px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.tabs button.on{background:var(--gold);color:#2a1d00;border-color:var(--gold);font-weight:700}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:720px){.grid2{grid-template-columns:1fr}}
+#banner .note{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:#3a2c0b;border:1px solid #7a5a12;color:#ffd987;font-size:14px}
+#banner .note.bad{background:#3a1317;border-color:#7a232b;color:#ffb3b7}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);background:#000d;border:1px solid var(--bd);padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.mdl{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+.mdl .box{background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:18px;width:min(420px,100%);max-height:90vh;overflow:auto}
+.mdl .row{margin-top:14px;justify-content:flex-end}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--bd);vertical-align:middle}
+th{color:var(--mt);font-weight:600;font-size:12px}
+.tw{overflow-x:auto}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700}
+.tag.ok{background:#12351f;color:#6fe3a0}.tag.no{background:#3a1317;color:#ff9ea2}.tag.wait{background:#3a2c0b;color:#ffd987}
+</style>
+<div id="banner" style="max-width:980px;margin:12px auto 0;padding:0 14px"></div>
+
+<main>
+<!-- AUTH -->
+<section id="vAuth" class="card" style="max-width:420px;margin:30px auto">
+  <h1 style="font-family:Cinzel,Georgia,serif;color:var(--gold);font-size:30px;text-align:center">LuduLord</h1>
+  <p class="mt" style="text-align:center;margin:0 0 6px">Play Ludo. Beat the bots. Rule the leaderboard.</p>
+  <div class="tabs" style="justify-content:center"><button id="tLogin" class="on" type="button">Login</button><button id="tReg" type="button">Register</button></div>
+  <form id="fLogin" autocomplete="on">
+    <label for="lName">Username</label><input id="lName" autocomplete="username" required>
+    <label for="lPass">Password</label><input id="lPass" type="password" autocomplete="current-password" required>
+    <p class="err" id="lErr"></p>
+    <button class="btn wide" type="submit">Login</button>
+  </form>
+  <form id="fReg" class="hide" autocomplete="on">
+    <label for="rName">Username (3-16 letters, numbers, _)</label><input id="rName" autocomplete="username" required>
+    <label for="rPass">Password (min 6)</label><input id="rPass" type="password" autocomplete="new-password" required>
+    <label for="rPass2">Confirm password</label><input id="rPass2" type="password" autocomplete="new-password" required>
+    <label for="rRef">Referral UID (optional)</label><input id="rRef" inputmode="numeric" maxlength="8" placeholder="Friend's 8-digit UID">
+    <p class="err" id="rErr"></p>
+    <button class="btn wide" type="submit">Create account</button>
+    <p class="mt" style="font-size:12.5px;text-align:center;margin:10px 0 0">You get a unique Player UID after registering.</p>
+  </form>
+</section>
+
+<!-- LOBBY -->
+<section id="vLobby" class="hide">
+<style>
+.prof{display:flex;gap:14px;align-items:center}
+.av{width:60px;height:60px;border-radius:18px;background:linear-gradient(135deg,#7c5cff,#e5484d);display:grid;place-items:center;font-size:26px;font-weight:800}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.stats div{background:var(--sf2);border-radius:12px;padding:10px;text-align:center}
+.stats b{display:block;font-size:20px;color:var(--gold)}.stats span{font-size:12px;color:var(--mt)}
+.lb li{display:flex;justify-content:space-between;padding:8px 10px;border-radius:10px;gap:10px}
+.lb li.me{background:var(--sf2)}.lb ol{margin:0;padding-left:22px}
+</style>
+  <div class="grid2">
+    <div class="card">
+      <div class="prof"><div class="av" id="pAv"></div>
+        <div><h2 id="pName" style="margin:0"></h2>
+          <div class="mt" style="font-size:13px">Player UID: <b id="pUid" style="color:var(--tx);letter-spacing:1px"></b> <button class="btn ghost sm" id="bCopy" type="button">Copy</button></div></div></div>
+      <div class="stats"><div><b id="pCoins"></b><span>Coins</span></div><div><b id="pGames"></b><span>Games</span></div><div><b id="pWins"></b><span>Wins</span></div></div>
+    </div>
+    <div class="card">
+      <h2>Play Ludo</h2>
+      <p class="mt" id="pRules" style="margin:0 0 12px"></p>
+      <div class="row"><button class="btn" id="bPlay" type="button" style="flex:1">Play now</button>
+      <button class="btn grn" id="bShop" type="button" style="flex:1">Buy coins</button></div>
+      <button class="btn red wide hide" id="bResume" type="button" style="margin-top:10px">Resume game in progress</button>
+      <button class="btn ghost wide" id="bBonus" type="button" style="margin-top:10px"></button>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>Invite friends, earn coins</h2>
+    <p class="mt" id="invTxt" style="margin:0 0 10px"></p>
+    <div style="background:var(--sf2);border-radius:999px;height:10px;overflow:hidden"><div id="invBar" style="height:100%;width:0;background:linear-gradient(90deg,#f7cf6a,#e4a21f)"></div></div>
+    <div class="row" style="margin-top:10px;align-items:center"><span class="chip">Your referral UID: <b id="invUid"></b></span><button class="btn ghost sm" id="bInv" type="button">Copy invite message</button><span class="mt" id="invStat" style="font-size:13px"></span></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>Leaderboard</h2><div class="lb" id="lb"></div></div>
+</section>
+
+<!-- GAME -->
+<section id="vGame" class="hide">
+<style>
+.gtop{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pl{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.pl .p{flex:1;min-width:120px;background:var(--sf);border:2px solid var(--bd);border-radius:12px;padding:6px 10px;display:flex;align-items:center;gap:8px;font-size:13px}
+.pl .p.on{border-color:var(--gold);box-shadow:0 0 14px #f5c04a44}
+.pl .dot{width:14px;height:14px;border-radius:50%}
+.bwrap{width:min(100%,560px);margin:8px auto}
+#board{width:100%;height:auto;display:block;border-radius:14px;box-shadow:0 10px 40px #0008}
+.tk{pointer-events:none}.ready .tk{transition:transform .17s ease-out}
+.tk.can{pointer-events:auto;cursor:pointer}
+.ring{display:none;stroke:#fff;stroke-width:.07;fill:rgba(255,255,255,.14)}
+.can .ring{display:block;animation:rp .7s infinite alternate}
+@keyframes rp{to{stroke-opacity:.2}}
+.dock{display:flex;align-items:center;justify-content:center;gap:18px;margin:10px 0}
+.dice{width:76px;height:76px;border-radius:16px;background:#fff;border:5px solid var(--c,#999);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:8px;cursor:default;flex:none}
+.dice i{display:block;border-radius:50%;margin:auto;width:11px;height:11px}.dice i.p{background:#1b1630}
+.dice.go{cursor:pointer;animation:gl 1s infinite alternate}
+@keyframes gl{to{box-shadow:0 0 22px var(--c)}}
+.dice.roll{transform:rotate(12deg)}
+#status{font-weight:600;min-width:150px}
+</style>
+  <div class="gtop"><button class="btn ghost sm" id="bQuit" type="button">&larr; Leave</button><div class="mt" id="gInfo"></div></div>
+  <div class="pl" id="players"></div>
+  <div class="bwrap"><svg id="board" viewBox="0 0 15 15" role="img" aria-label="Ludo board"></svg></div>
+  <div class="dock"><div class="dice" id="dice"></div><div id="status"></div></div>
+</section>
+
+<!-- SHOP -->
+<section id="vShop" class="hide">
+<style>
+.pks{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.pk{background:var(--sf2);border:2px solid var(--bd);border-radius:14px;padding:12px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.pk b{font-size:22px;color:var(--gold)}.pk span{font-size:12px;color:var(--mt)}.pk em{font-style:normal;font-weight:800;margin-top:4px}
+.pk.on{border-color:var(--gold);background:#2d2550}
+.meth{display:flex;gap:10px}
+.meth button{flex:1;padding:12px;border-radius:12px;border:2px solid var(--bd);background:var(--sf2);font-weight:800;cursor:pointer;font-size:15px}
+.meth button[data-m=bkash].on{border-color:#e2136e;background:#3a0f27;color:#ff7bb3}
+.meth button[data-m=nagad].on{border-color:#f6921e;background:#3a2410;color:#ffbe73}
+.how{background:var(--sf2);border-radius:12px;padding:12px 14px;margin-top:12px}
+.how ol{margin:6px 0 0;padding-left:20px}.how li{margin:4px 0}
+.numb{font-size:20px;font-weight:800;letter-spacing:1px;color:var(--gold)}
+</style>
+  <div class="gtop"><button class="btn ghost sm" id="bShopBack" type="button">&larr; Back</button><div class="chip">Balance <b id="shopBal"></b></div></div>
+  <div class="card" style="margin-top:12px">
+    <h2>Buy coins</h2>
+    <p class="mt" style="margin:0 0 12px;font-size:13.5px">Coins are virtual and work only inside LuduLord. They cannot be withdrawn or exchanged for cash.</p>
+    <div class="pks" id="shopPk"></div>
+    <label>Pay with</label>
+    <div class="meth" id="shopM"><button type="button" data-m="bkash">bKash</button><button type="button" data-m="nagad">Nagad</button></div>
+    <div class="how" id="shopHow"></div>
+    <form id="fPay" class="hide">
+      <label for="pSender">Your bKash/Nagad number (the one you paid from)</label><input id="pSender" inputmode="numeric" placeholder="01XXXXXXXXX" maxlength="11">
+      <label for="pTrx">Transaction ID (TrxID)</label><input id="pTrx" placeholder="e.g. 9A7B6C5D4E" maxlength="14" style="text-transform:uppercase">
+      <p class="err" id="pErr"></p>
+      <button class="btn wide" type="submit">Submit payment for approval</button>
+    </form>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>My payments</h2><div id="myOrders" class="tw"></div></div>
+</section>
+
+<!-- ADMIN -->
+<section id="vAdmin" class="hide">
+<style>
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kp div{background:var(--sf2);border-radius:12px;padding:12px}.kp b{display:block;font-size:22px;color:var(--gold)}.kp span{font-size:12px;color:var(--mt)}
+.sec{margin-top:16px}.sec h3{color:var(--gold)}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:620px){.fg{grid-template-columns:1fr}}
+.chk{display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--tx);font-size:14px}.chk input{width:auto}
+.lg{font-size:13px;padding:7px 0;border-bottom:1px solid var(--bd);display:flex;gap:10px}.lg small{color:var(--mt);white-space:nowrap}
+</style>
+  <h2 style="color:var(--gold)">Admin Panel</h2>
+  <div class="tabs" id="aTabs"></div>
+  <div class="card" id="aBody"></div>
+</section>
+</main>
+
+<div id="toast"></div>
+<div id="mdl" class="mdl hide"><div class="box"><h3 id="mT"></h3><div id="mB"></div><div class="row" id="mF"></div></div></div>
+
+<script>
+'use strict';
+let ME=null,CFG={},LB=[],ROLE=null,G=null,ACTIVE=false,SUM=null,SHOP=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const when=t=>new Date(t).toLocaleString();
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+function modal(title,body,btns){$('mT').textContent=title;$('mB').innerHTML=body;const f=$('mF');f.innerHTML='';btns.forEach(b=>{const x=document.createElement('button');x.type='button';x.className='btn '+(b.c||'');x.textContent=b.t;x.onclick=async()=>{if(b.fn&&(await b.fn())===false)return;closeModal()};f.appendChild(x)});$('mdl').classList.remove('hide')}
+function closeModal(){$('mdl').classList.add('hide')}
+function copyText(t){try{navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>toast(t))}catch(e){toast(t)}}
+async function api(path,body){
+  const o={method:body===undefined?'GET':'POST',credentials:'same-origin',headers:{}};
+  if(body!==undefined){o.headers['Content-Type']='application/json';o.body=JSON.stringify(body)}
+  let r;try{r=await fetch('/api/'+path,o)}catch(e){throw new Error('Cannot reach the server')}
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok){if(r.status===401&&ROLE){ROLE=null;ME=null;show('vAuth')}const er=new Error(j.error||'Request failed');er.status=r.status;throw er}
+  return j;
+}
+
+/* ---------- views ---------- */
+const VIEWS=['vAuth','vLobby','vGame','vShop','vAdmin'];
+function show(v){VIEWS.forEach(x=>$(x).classList.toggle('hide',x!==v));renderHeader();renderBanner();window.scrollTo(0,0)}
+function renderHeader(){
+  const w=$('who');
+  if(ROLE==='admin')w.innerHTML='<span class="chip"><b>ADMIN</b></span><button class="btn ghost sm" id="bOut" type="button">Logout</button>';
+  else if(ROLE==='user'&&ME)w.innerHTML=`<span class="chip">${esc(ME.name)} &middot; UID <b>${ME.uid}</b></span><span class="chip">&#129689; <b>${fmt(ME.coins)}</b></span><button class="btn ghost sm" id="bOut" type="button">Logout</button>`;
+  else w.innerHTML='';
+  const o=$('bOut');if(o)o.onclick=logout;
+}
+function renderBanner(){
+  let h='';
+  if(CFG.maint)h+='<div class="note bad">Maintenance: new games are paused for now.</div>';
+  if(CFG.notice)h+=`<div class="note">&#128226; ${esc(CFG.notice)}</div>`;
+  $('banner').innerHTML=h;
+}
+async function logout(){if(G)G.live=false;try{await api('logout',{})}catch(e){}ROLE=null;ME=null;G=null;show('vAuth')}
+async function enter(){
+  try{const j=await api('me');CFG=j.cfg||CFG;ROLE=j.role;
+    if(j.role==='admin')await openAdmin();else if(j.role==='user'){ME=j.user;await openLobby()}else show('vAuth')}
+  catch(e){show('vAuth');$('lErr').textContent=e.message}
+}
+
+/* ---------- auth ---------- */
+$('tLogin').onclick=()=>{$('fLogin').classList.remove('hide');$('fReg').classList.add('hide');$('tLogin').classList.add('on');$('tReg').classList.remove('on')};
+$('tReg').onclick=()=>{$('fReg').classList.remove('hide');$('fLogin').classList.add('hide');$('tReg').classList.add('on');$('tLogin').classList.remove('on')};
+$('fLogin').onsubmit=async e=>{e.preventDefault();const err=$('lErr');err.textContent='';
+  try{await api('login',{name:$('lName').value.trim(),pass:$('lPass').value});$('lPass').value='';await enter()}catch(x){err.textContent=x.message}};
+$('fReg').onsubmit=async e=>{e.preventDefault();const err=$('rErr');err.textContent='';
+  const p=$('rPass').value;if(p!==$('rPass2').value){err.textContent='Passwords do not match';return}
+  try{await api('register',{name:$('rName').value.trim(),pass:p,ref:$('rRef').value.trim()});
+    $('rPass').value=$('rPass2').value=$('rRef').value='';await enter();toast('Welcome offer: +'+fmt(CFG.startCoins)+' coins! Your UID is '+ME.uid)}catch(x){err.textContent=x.message}};
+
+/* ---------- lobby ---------- */
+async function openLobby(){
+  try{const j=await api('lobby');ME=j.user;CFG=j.cfg;LB=j.lb;ACTIVE=j.active;ROLE='user';show('vLobby');renderLobby()}catch(e){toast(e.message)}
+}
+function renderLobby(){
+  const u=ME;if(!u)return;
+  $('pAv').textContent=u.name[0].toUpperCase();$('pName').textContent=u.name;$('pUid').textContent=u.uid;
+  $('pCoins').textContent=fmt(u.coins);$('pGames').textContent=u.games;$('pWins').textContent=u.wins;
+  $('pRules').textContent=`${CFG.seats===2?'1 vs 1 bot':'You vs 3 bots'}. Entry ${fmt(CFG.entryFee)} coins, winner gets ${fmt(CFG.entryFee*CFG.prizeMult)} coins.`;
+  $('bPlay').disabled=CFG.maint||ACTIVE;$('bResume').classList.toggle('hide',!ACTIVE);
+  const need=CFG.refNeed,prog=(u.refDep||0)%need;
+  $('invTxt').textContent=`Invite ${need} friends. When all ${need} sign up with your UID and buy coins, you get +${fmt(CFG.refBonus)} coins (repeats for every ${need}).`;
+  $('invBar').style.width=(prog/need*100)+'%';$('invUid').textContent=u.uid;$('invStat').textContent=`${prog}/${need} paid · ${u.invited} invited`;
+  const left=u.bonusAt+864e5-Date.now();
+  $('bBonus').textContent=CFG.dailyBonus<=0?'Daily bonus unavailable':left>0?`Daily bonus in ${Math.ceil(left/36e5)}h`:`Claim daily bonus +${fmt(CFG.dailyBonus)}`;
+  $('bBonus').disabled=CFG.dailyBonus<=0||left>0;
+  $('lb').innerHTML=LB.length?'<ol>'+LB.map(x=>`<li class="${x.uid===u.uid?'me':''}"><span>${esc(x.name)} <small class="mt">UID ${x.uid}</small></span><span><b style="color:var(--gold)">${x.wins}</b> wins</span></li>`).join('')+'</ol>':'<p class="mt">No players yet.</p>';
+}
+$('bCopy').onclick=()=>{if(ME)copyText(ME.uid)};
+$('bInv').onclick=()=>{if(ME)copyText(`Play LuduLord with me! Register at ${location.origin} and enter my referral UID ${ME.uid} to get a welcome offer.`)};
+$('bBonus').onclick=async()=>{try{const j=await api('bonus',{});ME=j.user;renderHeader();renderLobby();toast('+'+fmt(CFG.dailyBonus)+' coins')}catch(e){toast(e.message)}};
+$('bPlay').onclick=()=>startGame();
+$('bResume').onclick=async()=>{try{const j=await api('game/state');if(j.game)beginGame(j.game);else{ACTIVE=false;renderLobby()}}catch(e){toast(e.message)}};
+$('bShop').onclick=()=>openShop();
+
+/* ---------- shop ---------- */
+let shop={pkg:0,m:'bkash'};
+async function openShop(){try{SHOP=await api('shop');ME=SHOP.user;show('vShop');renderShop()}catch(e){toast(e.message)}}
+function renderShop(){
+  if(!SHOP)return;
+  $('shopBal').textContent=fmt(ME.coins);
+  const pk=SHOP.packages;if(shop.pkg>=pk.length)shop.pkg=0;
+  $('shopPk').innerHTML=pk.map((p,i)=>`<button type="button" class="pk ${shop.pkg===i?'on':''}" data-i="${i}"><b>${fmt(p.coins)}</b><span>coins</span><em>&#2547;${p.price}</em></button>`).join('')||'<p class="mt">No packages yet.</p>';
+  $('shopPk').querySelectorAll('.pk').forEach(b=>b.onclick=()=>{shop.pkg=+b.dataset.i;renderShop()});
+  $('shopM').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===shop.m));
+  const num=SHOP[shop.m],p=pk[shop.pkg],name=shop.m==='bkash'?'bKash':'Nagad',how=SHOP.acctType==='Merchant'?'Payment':'Send Money';
+  if(!num||!p){$('shopHow').innerHTML='<b>Payments are not set up yet.</b><div class="mt">The admin has not added a '+name+' number or no package is available.</div>';$('fPay').classList.add('hide')}
+  else{
+    $('shopHow').innerHTML=`<b>How to pay</b><ol><li>Open the ${name} app and choose <b>${how}</b>.</li><li>Send exactly <b>&#2547;${p.price}</b> to <span class="numb">${esc(num)}</span> <button class="btn ghost sm" id="bNum" type="button">Copy</button></li><li>Enter your number and the TrxID below. Coins are added after the admin confirms the payment.</li></ol>`;
+    $('bNum').onclick=()=>copyText(num);$('fPay').classList.remove('hide');
+  }
+  const my=SHOP.orders;
+  $('myOrders').innerHTML=my.length?'<table><tr><th>Date</th><th>Pack</th><th>Method</th><th>TrxID</th><th>Status</th></tr>'+my.map(o=>`<tr><td>${when(o.t)}</td><td>${fmt(o.coins)} (&#2547;${o.price})</td><td>${o.method==='bkash'?'bKash':'Nagad'}</td><td>${esc(o.trx)}</td><td><span class="tag ${o.status==='approved'?'ok':o.status==='rejected'?'no':'wait'}">${o.status}</span>${o.note?` <small class="mt">${esc(o.note)}</small>`:''}</td></tr>`).join('')+'</table>':'<p class="mt">No payments yet.</p>';
+}
+$('shopM').querySelectorAll('button').forEach(b=>b.onclick=()=>{shop.m=b.dataset.m;renderShop()});
+$('bShopBack').onclick=()=>openLobby();
+$('fPay').onsubmit=async e=>{e.preventDefault();const err=$('pErr');err.textContent='';
+  try{await api('order',{pkg:shop.pkg,method:shop.m,sender:$('pSender').value.trim(),trx:$('pTrx').value.trim()});
+    $('pSender').value=$('pTrx').value='';await openShop();toast('Submitted! Waiting for admin approval.')}catch(x){err.textContent=x.message}};
+
+/* ---------- ludo board ---------- */
+const COL=['#e5484d','#30a46c','#f2c418','#3e63dd'];
+const PATH=[];
+for(let x=1;x<=5;x++)PATH.push([x,6]);
+for(let y=5;y>=0;y--)PATH.push([6,y]);
+PATH.push([7,0],[8,0]);
+for(let y=1;y<=5;y++)PATH.push([8,y]);
+for(let x=9;x<=14;x++)PATH.push([x,6]);
+PATH.push([14,7],[14,8]);
+for(let x=13;x>=9;x--)PATH.push([x,8]);
+for(let y=9;y<=14;y++)PATH.push([8,y]);
+PATH.push([7,14],[6,14]);
+for(let y=13;y>=9;y--)PATH.push([6,y]);
+for(let x=5;x>=0;x--)PATH.push([x,8]);
+PATH.push([0,7],[0,6]);
+const START=[0,13,26,39],SAFE=new Set([0,8,13,21,26,34,39,47]);
+const HC=[[[1,7],[2,7],[3,7],[4,7],[5,7]],[[7,1],[7,2],[7,3],[7,4],[7,5]],[[13,7],[12,7],[11,7],[10,7],[9,7]],[[7,13],[7,12],[7,11],[7,10],[7,9]]];
+const YARD=[[[2,2],[4,2],[2,4],[4,4]],[[11,2],[13,2],[11,4],[13,4]],[[11,11],[13,11],[11,13],[13,13]],[[2,11],[4,11],[2,13],[4,13]]];
+const YO=[[0,0],[9,0],[9,9],[0,9]],FD=[[-.7,0],[0,-.7],[.7,0],[0,.7]];
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const BOTN=['','Green Bot','Yellow Bot','Blue Bot'];
+const nameOf=s=>s===0?(ME?ME.name:'You'):BOTN[s];
+function buildBoard(){
+  let h='<rect width="15" height="15" fill="#fbf9ff"/>';
+  for(let s=0;s<4;s++){const [ox,oy]=YO[s];h+=`<rect x="${ox}" y="${oy}" width="6" height="6" fill="${COL[s]}"/><rect x="${ox+1}" y="${oy+1}" width="4" height="4" rx=".5" fill="#fff"/>`;YARD[s].forEach(([x,y])=>h+=`<circle cx="${x}" cy="${y}" r=".48" fill="${COL[s]}" fill-opacity=".28"/>`)}
+  PATH.forEach(([x,y],i)=>{const si=START.indexOf(i);h+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${si>=0?COL[si]:'#fff'}" stroke="#b9aee0" stroke-width=".04"/>`;if(SAFE.has(i))h+=`<text x="${x+.5}" y="${y+.74}" font-size=".62" text-anchor="middle" fill="${si>=0?'#fff':'#8a80b8'}">&#9733;</text>`});
+  HC.forEach((c,s)=>c.forEach(([x,y])=>h+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${COL[s]}" stroke="#fff" stroke-width=".04"/>`));
+  h+=`<polygon points="6,6 6,9 7.5,7.5" fill="${COL[0]}"/><polygon points="6,6 9,6 7.5,7.5" fill="${COL[1]}"/><polygon points="9,6 9,9 7.5,7.5" fill="${COL[2]}"/><polygon points="6,9 9,9 7.5,7.5" fill="${COL[3]}"/><g id="tokLayer"></g>`;
+  $('board').innerHTML=h;
+}
+function pos(s,p,i){
+  if(p===-1)return YARD[s][i];
+  if(p<=50)return PATH[(START[s]+p)%52].map(v=>v+.5);
+  if(p<=55)return HC[s][p-51].map(v=>v+.5);
+  const d=FD[s];return [7.5+d[0]+(i-1.5)*.12*(d[1]!==0?1:0),7.5+d[1]+(i-1.5)*.12*(d[0]!==0?1:0)];
+}
+function buildTokens(){
+  const L=$('tokLayer');L.classList.remove('ready');
+  L.innerHTML=G.seats.map(s=>[0,1,2,3].map(i=>`<g class="tk" id="tk${s}${i}"><circle class="ring" r=".52"/><circle r=".36" fill="${COL[s]}" stroke="#fff" stroke-width=".08"/><circle r=".14" fill="#fff" fill-opacity=".55"/></g>`).join('')).join('');
+  [0,1,2,3].forEach(i=>$('tk0'+i).addEventListener('click',()=>{if(G&&G.live&&!G.busy&&G.phase==='pick'&&G.movable.includes(i))act('game/move',{i})}));
+  render();requestAnimationFrame(()=>requestAnimationFrame(()=>L.classList.add('ready')));
+}
+function render(){
+  const gr={};
+  G.seats.forEach(s=>[0,1,2,3].forEach(i=>{const p=G.tok[s][i],[x,y]=pos(s,p,i),k=p===-1||p===56?'u'+s+i:x+','+y;(gr[k]=gr[k]||[]).push([s,i,x,y,p])}));
+  for(const k in gr){const g=gr[k];g.forEach(([s,i,x,y,p],j)=>{let dx=0,dy=0,sc=p===56?.55:1;if(g.length>1){const a=j/g.length*Math.PI*2;dx=Math.cos(a)*.2;dy=Math.sin(a)*.2;sc=.72}
+    $('tk'+s+i).style.transform=`translate(${x+dx}px,${y+dy}px) scale(${sc})`})}
+}
+function setCan(){G.seats.forEach(s=>[0,1,2,3].forEach(i=>$('tk'+s+i).classList.toggle('can',s===0&&!G.busy&&G.phase==='pick'&&G.movable.includes(i))))}
+function drawDice(n,s){const d=$('dice');d.style.setProperty('--c',COL[s]);d.innerHTML=Array.from({length:9},(_,i)=>`<i class="${PIPS[n].includes(i)?'p':''}"></i>`).join('')}
+async function animDice(roll,s){const d=$('dice');d.classList.add('roll');for(let k=0;k<7;k++){drawDice(1+Math.floor(Math.random()*6),s);await sleep(70)}d.classList.remove('roll');drawDice(roll,s)}
+function updateUI(){
+  const s=G.seats[G.ti]??0;
+  $('players').innerHTML=G.seats.map(x=>`<div class="p ${x===s&&!G.over?'on':''}"><span class="dot" style="background:${COL[x]}"></span><b>${esc(nameOf(x))}</b><span class="mt" style="margin-left:auto">${G.tok[x].filter(p=>p===56).length}/4</span></div>`).join('');
+  const my=s===0&&G.phase==='roll'&&!G.busy&&!G.over;
+  $('dice').classList.toggle('go',my);$('dice').style.setProperty('--c',COL[s]);
+  $('status').textContent=G.over?'Game over':my?'Your turn: tap the dice':s===0&&G.phase==='pick'&&!G.busy?'Pick a glowing token':s===0?'Moving...':nameOf(s)+' is playing...';
+}
+
+/* ---------- game (server decides everything; this only plays back events) ---------- */
+function beginGame(g){
+  G=Object.assign({live:true,busy:false},g);
+  show('vGame');buildTokens();drawDice(1,0);
+  $('gInfo').textContent=`Entry ${fmt(G.fee)} · Prize ${fmt(G.prize)}`;
+  applyState(g);
+}
+function applyState(g){G.tok=g.tok;G.ti=g.ti;G.phase=g.over?'':g.phase;G.movable=g.movable||[];G.over=g.over;render();setCan();updateUI()}
+async function startGame(){try{const j=await api('game/start',{});ME.coins=j.coins;renderHeader();beginGame(j.game)}catch(e){toast(e.message)}}
+async function replay(ev){
+  for(const e of ev){
+    if(!G.live)return;
+    if(e.t==='roll'){G.ti=e.s;updateUI();if(e.s!==0)await sleep(CFG.botDelay||700);await animDice(e.v,e.s)}
+    else if(e.t==='move'){if(e.s!==0)await sleep(250);
+      if(e.from===-1){G.tok[e.s][e.i]=0;render();await sleep(230)}
+      else for(let p=e.from+1;p<=e.to;p++){G.tok[e.s][e.i]=p;render();await sleep(150)}}
+    else if(e.t==='cap'){e.hit.forEach(([o,j])=>G.tok[o][j]=-1);render();toast(nameOf(e.s)+' captured a token!');await sleep(350)}
+    else if(e.t==='pass'){toast(e.why==='sixes'?nameOf(e.s)+': three 6s in a row, turn lost':nameOf(e.s)+': no move');await sleep(650)}
+  }
+}
+async function act(path,body){
+  if(!G||G.busy||!G.live)return;
+  G.busy=true;G.phase='busy';setCan();updateUI();
+  try{
+    const r=await api(path,body);await replay(r.events);if(!G.live)return;
+    ME.coins=r.coins;renderHeader();G.busy=false;applyState(r);if(r.over)endUI(r);
+  }catch(e){toast(e.message);G.busy=false;await resync()}
+  finally{if(G)G.busy=false}
+}
+async function resync(){try{const j=await api('game/state');if(j.game){applyState(j.game)}else{G.live=false;openLobby()}}catch(e){}}
+function endUI(r){
+  const won=r.winner===0,can=ME.coins>=CFG.entryFee&&!CFG.maint;
+  modal(won?'You won! 🏆':nameOf(r.winner)+' wins',won?`<p>+${fmt(r.prize)} coins added to your balance.</p>`:`<p class="mt">Better luck next time. Entry fee: ${fmt(r.fee)} coins.</p>`,
+    [{t:'Lobby',c:'ghost',fn:()=>{openLobby()}},{t:can?'Play again':'Buy coins',fn:()=>{can?startGame():openShop()}}]);
+}
+$('dice').onclick=()=>{if(G&&G.live&&!G.busy&&G.phase==='roll'&&G.ti===0&&!G.over)act('game/roll',{})};
+$('bQuit').onclick=()=>{
+  if(!G||G.over||!G.live){openLobby();return}
+  modal('Leave game?','<p class="mt">If you leave now you lose your entry fee. (You can also just close the page and resume later.)</p>',[{t:'Stay',c:'ghost'},{t:'Leave & forfeit',c:'red',fn:async()=>{G.live=false;try{await api('game/quit',{})}catch(e){}openLobby()}}]);
+};
+
+/* ---------- admin ---------- */
+let aTab='dash',aQ='';
+async function openAdmin(){ROLE='admin';show('vAdmin');await renderAdmin()}
+async function renderAdmin(){
+  try{SUM=await api('admin/summary')}catch(e){toast(e.message);return}
+  const pc=SUM.pending;
+  $('aTabs').innerHTML=[['dash','Dashboard'],['players','Players'],['pay','Payments'+(pc?` (${pc})`:'')],['game','Game Control'],['logs','Logs']].map(([k,t])=>`<button type="button" class="${aTab===k?'on':''}" data-t="${k}">${t}</button>`).join('');
+  $('aTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{aTab=b.dataset.t;renderAdmin()});
+  try{await ({dash:aDash,players:aPlayers,pay:aPay,game:aGame,logs:aLogs})[aTab]($('aBody'))}catch(e){toast(e.message)}
+}
+function aDash(el){
+  const s=SUM;
+  el.innerHTML=`${s.def?'<div class="note" style="margin-bottom:12px;padding:10px 14px;border-radius:12px;background:#3a1317;border:1px solid #7a232b;color:#ffb3b7">You are still using the default admin password. Change it now in Game Control.</div>':''}
+  <div class="kp"><div><b>${s.users}</b><span>Players</span></div><div><b>${s.banned}</b><span>Banned</span></div><div><b>${s.new24}</b><span>New (24h)</span></div><div><b>${s.matches}</b><span>Matches</span></div><div><b>${fmt(s.coins)}</b><span>Coins held by players</span></div><div><b>${s.pending}</b><span>Pending payments</span></div><div><b>&#2547;${fmt(s.revenue)}</b><span>Approved sales</span></div></div>
+  <div class="sec"><h3>Recent activity</h3>${s.recent.map(l=>`<div class="lg"><small>${when(l.t)}</small><span>${esc(l.text)}</span></div>`).join('')||'<p class="mt">Nothing yet.</p>'}</div>`;
+}
+async function aPlayers(el){
+  let users=(await api('admin/users')).users;
+  el.innerHTML='<input id="aSearch" placeholder="Search by name or UID" style="margin-bottom:10px"><div id="aTbl" class="tw"></div>';
+  const s=$('aSearch');s.value=aQ;
+  const draw=()=>{
+    const q=aQ.toLowerCase(),list=users.filter(u=>!q||u.name.toLowerCase().includes(q)||u.uid.includes(q)).sort((a,b)=>b.joined-a.joined);
+    $('aTbl').innerHTML=list.length?'<table><tr><th>UID</th><th>Name</th><th>Coins</th><th>G/W</th><th>Status</th><th>Actions</th></tr>'+list.map(u=>`<tr><td>${u.uid}</td><td>${esc(u.name)}</td><td>${fmt(u.coins)}</td><td>${u.games}/${u.wins}</td><td><span class="tag ${u.banned?'no':'ok'}">${u.banned?'banned':'active'}</span></td><td><div class="row" style="gap:5px"><button class="btn sm" data-a="coins" data-u="${u.uid}" type="button">Coins</button><button class="btn ghost sm" data-a="ban" data-u="${u.uid}" type="button">${u.banned?'Unban':'Ban'}</button><button class="btn ghost sm" data-a="pw" data-u="${u.uid}" type="button">Reset PW</button><button class="btn red sm" data-a="del" data-u="${u.uid}" type="button">Delete</button></div></td></tr>`).join('')+'</table>':'<p class="mt">No players found.</p>';
+  };
+  const reload=async()=>{users=(await api('admin/users')).users;draw()};
+  s.oninput=()=>{aQ=s.value;draw()};draw();
+  $('aTbl').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const u=users.find(x=>x.uid===b.dataset.u);if(!u)return;const base='admin/user/'+u.uid+'/';
+    try{
+    if(b.dataset.a==='coins')modal('Coins: '+u.name,`<p class="mt">Current balance: ${fmt(u.coins)}</p><label>Action</label><select id="cMode"><option value="add">Add</option><option value="sub">Subtract</option><option value="set">Set to</option></select><label>Amount</label><input id="cAmt" type="number" min="0" value="100">`,[{t:'Cancel',c:'ghost'},{t:'Apply',fn:async()=>{const a=Math.floor(+$('cAmt').value);if(!(a>=0))return false;try{await api(base+'coins',{mode:$('cMode').value,amount:a});await reload()}catch(x){toast(x.message);return false}}}]);
+    if(b.dataset.a==='ban'){await api(base+'ban',{});await reload()}
+    if(b.dataset.a==='pw'){const j=await api(base+'pw',{});modal('New password',`<p>Give this to <b>${esc(u.name)}</b>:</p><p class="numb">${esc(j.password)}</p>`,[{t:'Done'}])}
+    if(b.dataset.a==='del')modal('Delete player?',`<p>Delete <b>${esc(u.name)}</b> (UID ${u.uid}) permanently?</p>`,[{t:'Cancel',c:'ghost'},{t:'Delete',c:'red',fn:async()=>{try{await api(base+'delete',{});await reload()}catch(x){toast(x.message);return false}}}]);
+    }catch(x){toast(x.message)}
+  };
+}
+async function aPay(el){
+  const orders=(await api('admin/orders')).orders;
+  const pend=orders.filter(o=>o.status==='pending'),done=orders.filter(o=>o.status!=='pending').slice(0,30);
+  const row=(o,act)=>`<tr><td>${when(o.t)}</td><td>${esc(o.name)}<br><small class="mt">UID ${o.uid}</small></td><td>${fmt(o.coins)}<br><small class="mt">&#2547;${o.price}</small></td><td>${o.method==='bkash'?'bKash':'Nagad'}<br><small class="mt">${esc(o.sender)}</small></td><td><b>${esc(o.trx)}</b></td><td>${act?`<div class="row" style="gap:5px"><button class="btn grn sm" data-a="approve" data-o="${o.id}" type="button">Approve</button><button class="btn red sm" data-a="reject" data-o="${o.id}" type="button">Reject</button></div>`:`<span class="tag ${o.status==='approved'?'ok':'no'}">${o.status}</span>`}</td></tr>`;
+  const head='<tr><th>Date</th><th>Player</th><th>Pack</th><th>Method / From</th><th>TrxID</th><th></th></tr>';
+  el.innerHTML=`<p class="mt" style="margin-top:0;font-size:13.5px">Check each TrxID in your bKash/Nagad app (amount and sender number) before approving. Approving adds the coins instantly.</p>
+  <h3 style="color:var(--gold)">Pending (${pend.length})</h3><div class="tw" id="aPend">${pend.length?'<table>'+head+pend.map(o=>row(o,true)).join('')+'</table>':'<p class="mt">No pending payments.</p>'}</div>
+  <h3 style="color:var(--gold);margin-top:18px">History</h3><div class="tw">${done.length?'<table>'+head+done.map(o=>row(o,false)).join('')+'</table>':'<p class="mt">Nothing yet.</p>'}</div>`;
+  $('aPend').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const o=orders.find(x=>x.id===b.dataset.o);if(!o)return;
+    if(b.dataset.a==='approve'){try{await api('admin/order/'+o.id+'/approve',{});toast('Approved');renderAdmin()}catch(x){toast(x.message)}}
+    else modal('Reject payment',`<p class="mt">${esc(o.name)} · ${esc(o.trx)}</p><label>Reason (shown to player)</label><input id="rjN" placeholder="e.g. TrxID not found">`,[{t:'Cancel',c:'ghost'},{t:'Reject',c:'red',fn:async()=>{try{await api('admin/order/'+o.id+'/reject',{note:$('rjN').value});renderAdmin()}catch(x){toast(x.message);return false}}}]);
+  };
+}
+async function aGame(el){
+  const S=(await api('admin/settings')).settings;
+  const v=(id,l,val,extra='')=>`<label for="${id}">${l}</label><input id="${id}" value="${esc(val)}" ${extra}>`;
+  el.innerHTML=`<div class="sec" style="margin-top:0"><h3>Game rules</h3>
+  <div class="fg">${v('sStart','Welcome offer: coins for new players',S.startCoins,'type="number" min="0"')}${v('sFee','Entry fee (coins)',S.entryFee,'type="number" min="0"')}${v('sMult','Winner prize = fee × (multiplier)',S.prizeMult,'type="number" step="0.1" min="1" max="10"')}${v('sRefB','Referral reward (coins)',S.refBonus,'type="number" min="0"')}${v('sRefN','Paid referrals needed per reward',S.refNeed,'type="number" min="1" max="50"')}${v('sBonus','Daily bonus (coins, 0 = off)',S.dailyBonus,'type="number" min="0"')}
+  <div><label for="sSeats">Players per match</label><select id="sSeats"><option value="4">4 (you + 3 bots)</option><option value="2">2 (you + 1 bot)</option></select></div>${v('sBot','Bot speed (ms between turns, lower = faster)',S.botDelay,'type="number" min="200" max="3000"')}</div>
+  <label class="chk"><input type="checkbox" id="sReg"> Allow new registrations</label>
+  <label class="chk"><input type="checkbox" id="sMaint"> Maintenance mode (pause new games)</label>
+  ${v('sNotice','Announcement shown to everyone (optional)',S.notice,'maxlength="140"')}
+  <p class="mt" style="font-size:12.5px">Dice are always fair random, rolled on the server. Results cannot be changed from here.</p></div>
+  <div class="sec"><h3>Payment setup</h3><div class="fg">${v('sBk','bKash number',S.bkash,'inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX"')}${v('sNg','Nagad number',S.nagad,'inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX"')}
+  <div><label for="sAcct">Account type</label><select id="sAcct"><option>Personal</option><option>Merchant</option></select></div></div>
+  <label for="sPk">Coin packages (one per line: coins,price in taka)</label><textarea id="sPk" rows="6">${S.packages.map(p=>p.coins+','+p.price).join('\n')}</textarea></div>
+  <p class="err" id="sErr"></p><button class="btn" id="sSave" type="button">Save settings</button>
+  <div class="sec"><h3>Gift coins to all players</h3><div class="row"><input id="gAmt" type="number" min="1" value="100" style="max-width:140px"><button class="btn ghost" id="gGo" type="button">Send to everyone</button></div></div>
+  <div class="sec"><h3>Admin password</h3><div class="fg"><div><label for="apOld">Current</label><input id="apOld" type="password" autocomplete="current-password"></div><div><label for="apNew">New (min 6)</label><input id="apNew" type="password" autocomplete="new-password"></div></div><p class="err" id="apErr"></p><button class="btn ghost" id="apGo" type="button">Change password</button></div>
+  <div class="sec"><h3>Danger zone</h3><button class="btn red" id="dzGo" type="button">Erase all players, payments and logs</button></div>`;
+  $('sSeats').value=String(S.seats);$('sReg').checked=S.regOpen;$('sMaint').checked=S.maint;$('sAcct').value=S.acctType;
+  $('sSave').onclick=async()=>{
+    const e=$('sErr');e.textContent='';
+    const pk=$('sPk').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const [c,p]=l.split(',').map(x=>Number(x.trim()));return {coins:Math.floor(c),price:p}});
+    try{const j=await api('admin/settings',{startCoins:$('sStart').value,entryFee:$('sFee').value,prizeMult:$('sMult').value,refBonus:$('sRefB').value,refNeed:$('sRefN').value,dailyBonus:$('sBonus').value,seats:+$('sSeats').value,botDelay:$('sBot').value,regOpen:$('sReg').checked,maint:$('sMaint').checked,notice:$('sNotice').value,bkash:$('sBk').value,nagad:$('sNg').value,acctType:$('sAcct').value,packages:pk});
+      Object.assign(CFG,j.settings);renderBanner();toast('Saved')}catch(x){e.textContent=x.message}
+  };
+  $('gGo').onclick=async()=>{try{const j=await api('admin/gift',{amount:+$('gAmt').value});toast('Sent to '+j.n+' players')}catch(x){toast(x.message)}};
+  $('apGo').onclick=async()=>{const e=$('apErr');e.textContent='';try{await api('admin/password',{old:$('apOld').value,new:$('apNew').value});$('apOld').value=$('apNew').value='';toast('Password changed')}catch(x){e.textContent=x.message}};
+  $('dzGo').onclick=()=>modal('Erase everything?','<p>This deletes all players, payments and logs. It cannot be undone.</p>',[{t:'Cancel',c:'ghost'},{t:'Erase',c:'red',fn:async()=>{try{await api('admin/reset',{});toast('Erased');renderAdmin()}catch(x){toast(x.message);return false}}}]);
+}
+async function aLogs(el){const l=(await api('admin/logs')).logs;el.innerHTML=l.length?l.map(x=>`<div class="lg"><small>${when(x.t)}</small><span>${esc(x.text)}</span></div>`).join(''):'<p class="mt">No activity yet.</p>'}
+
+/* ---------- boot ---------- */
+buildBoard();
+enter();
+</script>
+</body>
+</html>
